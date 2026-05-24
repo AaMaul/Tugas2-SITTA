@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tracking Pengiriman — SITTA UT</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <a href="index.html" class="brand">
+      <div class="brand-icon">📚</div>
+      <div>
+        <span class="brand-name">SITTA UT</span>
+        <span class="brand-sub">Universitas Terbuka Bandung</span>
+      </div>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html"    class="nav-link"><span class="nav-icon">🏠</span> Beranda</a>
+      <a href="stok.html"     class="nav-link"><span class="nav-icon">📦</span> Stok Bahan Ajar</a>
+      <a href="tracking.html" class="nav-link active"><span class="nav-icon">🚚</span> Tracking DO</a>
+    </nav>
+  </div>
+</header>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+  <div class="page-header-inner">
+    <h1>🚚 Tracking Pengiriman</h1>
+    <p>Lacak status pengiriman Delivery Order bahan ajar</p>
+  </div>
+</div>
+
+<!-- VUE APP -->
+<main id="tracking-app" class="main" v-cloak>
+
+  <!-- NOTIFIKASI -->
+  <transition name="fade">
+    <div v-if="notif" :class="['alert', 'alert-' + notif.tipe]">
+      <span v-text="notif.pesan"></span>
+      <button class="btn btn-ghost btn-sm" style="margin-left:auto" @click="tutupNotif">✕</button>
+    </div>
+  </transition>
+
+  <!-- STATISTIK -->
+  <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+    <div class="stat-card">
+      <div class="stat-label">Total DO</div>
+      <div class="stat-value" v-text="doList.length"></div>
+      <div class="stat-sub">delivery order</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">🚚 Dalam Perjalanan</div>
+      <div class="stat-value" style="color:var(--warning)"
+        v-text="doList.filter(d=>d.status==='Dalam Perjalanan').length"></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">✅ Terkirim</div>
+      <div class="stat-value" style="color:var(--success)"
+        v-text="doList.filter(d=>d.status==='Terkirim').length"></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">↩️ Dikembalikan</div>
+      <div class="stat-value" style="color:var(--danger)"
+        v-text="doList.filter(d=>d.status==='Dikembalikan').length"></div>
+    </div>
+  </div>
+
+  <!-- TOOLBAR -->
+  <div class="flex items-center flex-wrap gap-12" style="margin-bottom:18px">
+    <div class="tracking-search" style="margin-bottom:0; flex:1">
+      <input
+        v-model="searchDO"
+        placeholder="🔍  Cari nomor DO, NIM, atau nama mahasiswa…"
+        style="max-width:400px"
+      />
+    </div>
+    <button class="btn btn-primary" @click="bukaModalTambah">➕ Buat DO Baru</button>
+  </div>
+
+  <!-- DAFTAR DO -->
+  <div v-if="doTampil.length > 0">
+    <div class="do-card" v-for="item in doTampil" :key="item.noDO">
+
+      <!-- Header DO -->
+      <div class="do-card-header">
+        <div class="flex items-center gap-12">
+          <span class="do-number" v-text="item.noDO"></span>
+          <span :class="statusKelas(item.status)" v-text="item.status"></span>
+        </div>
+        <div class="flex gap-8">
+          <span class="text-muted text-xs" v-text="'Kirim: ' + item.tanggalKirim"></span>
+          <button class="btn btn-ghost btn-sm" @click="lihatDetail(item.noDO)">
+            <span v-if="doDetail === item.noDO">▲ Tutup</span>
+            <span v-else>▼ Detail &amp; Timeline</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Body DO — info field -->
+      <div class="do-card-body">
+        <div>
+          <div class="do-field-label">NIM</div>
+          <div class="do-field-value text-mono" v-text="item.nim"></div>
+        </div>
+        <div>
+          <div class="do-field-label">Nama Mahasiswa</div>
+          <div class="do-field-value" v-text="item.nama"></div>
+        </div>
+        <div>
+          <div class="do-field-label">Ekspedisi</div>
+          <div class="do-field-value" v-text="item.ekspedisi + ' — ' + namaJenisPengiriman(item.jenisPengiriman)"></div>
+        </div>
+        <div>
+          <div class="do-field-label">Paket Bahan Ajar</div>
+          <div class="do-field-value">
+            <span class="kode-chip" v-text="item.paket"></span>
+            <span style="margin-left:6px" v-text="namaPaket(item.paket)"></span>
+          </div>
+        </div>
+        <div>
+          <div class="do-field-label">Total Harga</div>
+          <div class="do-field-value do-total" v-text="formatHarga(item.total)"></div>
+        </div>
+        <div>
+          <div class="do-field-label">Isi Paket</div>
+          <div class="do-field-value" style="font-size:.8rem">
+            <span v-for="(kode, idx) in (paketList.find(p=>p.kode===item.paket) || {isi:[]}).isi" :key="kode">
+              <span class="kode-chip" v-text="kode"></span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar — fitur carry-over dari Tugas 1, kini reactive via Vue -->
+      <div v-if="doDetail === item.noDO" style="padding:14px 20px 0">
+        <div style="font-size:.78rem;font-weight:600;color:var(--gray-600);margin-bottom:5px;display:flex;justify-content:space-between;">
+          <span>📊 Progress Pengiriman</span>
+          <span v-text="(progressPengiriman[item.noDO] || 0) + '%'"></span>
+        </div>
+        <div style="height:8px;background:var(--gray-200);border-radius:999px;overflow:hidden;margin-bottom:14px;">
+          <div
+            :style="{ width: (progressPengiriman[item.noDO] || 0) + '%', background: item.status === \'Terkirim\' ? \'var(--success)\' : \'var(--primary)\', height: \'100%\', borderRadius: \'999px\', transition: \'width 0.6s ease\' }"
+          ></div>
+        </div>
+      </div>
+
+      <!-- Timeline (hanya muncul jika doDetail === noDO ini) -->
+      <div v-if="doDetail === item.noDO" style="padding:0 20px 18px">
+        <ul class="timeline">
+          <li v-for="(p, i) in item.perjalanan" :key="i">
+            <div class="timeline-time" v-text="p.waktu"></div>
+            <div class="timeline-desc" v-text="p.keterangan"></div>
+          </li>
+        </ul>
+        <div v-if="!item.perjalanan || item.perjalanan.length === 0" class="text-muted text-sm">
+          Belum ada data perjalanan.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div class="empty-state card" v-else>
+    <div class="icon">📭</div>
+    <p v-if="searchDO">Tidak ada DO yang cocok dengan pencarian "<strong v-text="searchDO"></strong>".</p>
+    <p v-else>Belum ada data Delivery Order.</p>
+    <button class="btn btn-primary btn-sm mt-12" @click="bukaModalTambah">➕ Buat DO Pertama</button>
+  </div>
+
+
+  <!-- WATCHER LOG -->
+  <div class="card mt-20" v-if="watcherLog.length > 0">
+    <div class="card-header">
+      <span class="card-title">👁️ Watcher Log <span class="text-xs text-muted">(demonstrasi vue watcher)</span></span>
+    </div>
+    <div class="card-body" style="padding:0">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:90px">Waktu</th>
+            <th style="width:180px">Watcher</th>
+            <th>Pesan</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(log, i) in watcherLog" :key="i">
+            <td class="text-mono text-xs" v-text="log.waktu"></td>
+            <td><span class="kode-chip" v-text="log.nama"></span></td>
+            <td class="text-sm" v-text="log.pesan"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════
+       MODAL TAMBAH DO BARU
+  ════════════════════════════════════════════ -->
+  <div class="modal-backdrop" v-if="showModalTambah" @click.self="tutupModalTambah">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">
+          ➕ Buat Delivery Order Baru &nbsp;
+          <span class="kode-chip text-primary" v-text="nomorDOBaru"></span>
+        </span>
+        <button class="btn btn-ghost btn-icon" @click="tutupModalTambah">✕</button>
+      </div>
+      <div class="modal-body">
+
+        <!-- Nomor DO (otomatis) -->
+        <div class="form-group" style="margin-bottom:16px">
+          <label>Nomor DO (Generate Otomatis)</label>
+          <input :value="nomorDOBaru" disabled style="background:var(--gray-100);color:var(--gray-500);font-family:var(--font-mono)" />
+          <span class="hint">Nomor DO digenerate otomatis berdasarkan tahun dan urutan.</span>
+        </div>
+
+        <div class="form-grid">
+
+          <!-- NIM -->
+          <div class="form-group">
+            <label>NIM <span style="color:var(--danger)">*</span></label>
+            <input
+              v-model.trim="formDO.nim"
+              :class="{ invalid: errorsDO.nim }"
+              placeholder="9 digit angka"
+              maxlength="9"
+            />
+            <span class="field-error" v-if="errorsDO.nim" v-text="errorsDO.nim"></span>
+          </div>
+
+          <!-- Nama -->
+          <div class="form-group">
+            <label>Nama Mahasiswa <span style="color:var(--danger)">*</span></label>
+            <input
+              v-model.trim="formDO.nama"
+              :class="{ invalid: errorsDO.nama }"
+              placeholder="Nama lengkap"
+            />
+            <span class="field-error" v-if="errorsDO.nama" v-text="errorsDO.nama"></span>
+          </div>
+
+          <!-- Jenis Pengiriman (Ekspedisi) -->
+          <div class="form-group">
+            <label>Jenis Pengiriman (Ekspedisi) <span style="color:var(--danger)">*</span></label>
+            <select v-model="formDO.jenisPengiriman" :class="{ invalid: errorsDO.jenisPengiriman }">
+              <option value="">— Pilih Jenis Pengiriman —</option>
+              <option v-for="p in pengirimanList" :key="p.kode" :value="p.kode" v-text="'JNE ' + p.nama"></option>
+            </select>
+            <span class="field-error" v-if="errorsDO.jenisPengiriman" v-text="errorsDO.jenisPengiriman"></span>
+          </div>
+
+          <!-- Tanggal Kirim -->
+          <div class="form-group">
+            <label>Tanggal Kirim <span style="color:var(--danger)">*</span></label>
+            <input
+              type="date"
+              v-model="formDO.tanggalKirim"
+              :class="{ invalid: errorsDO.tanggalKirim }"
+            />
+            <span class="field-error" v-if="errorsDO.tanggalKirim" v-text="errorsDO.tanggalKirim"></span>
+          </div>
+
+          <!-- Paket Bahan Ajar -->
+          <div class="form-group span2">
+            <label>Paket Bahan Ajar <span style="color:var(--danger)">*</span></label>
+            <select v-model="formDO.paketKode" :class="{ invalid: errorsDO.paketKode }">
+              <option value="">— Pilih Paket —</option>
+              <option v-for="p in paketList" :key="p.kode" :value="p.kode">
+                {{ p.kode }} — {{ p.nama }}
+              </option>
+            </select>
+            <span class="field-error" v-if="errorsDO.paketKode" v-text="errorsDO.paketKode"></span>
+
+            <!-- Detail isi paket muncul setelah memilih (two-way binding) -->
+            <div v-if="detailPaketDipilih" style="margin-top:10px; background:var(--primary-light); border:1px solid #bfdbfe; border-radius:8px; padding:12px 14px">
+              <div style="font-size:.78rem; font-weight:700; color:var(--primary); margin-bottom:6px;">
+                📦 Detail Isi Paket: {{ detailPaketDipilih.nama }}
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap">
+                <span class="kode-chip" v-for="kode in detailPaketDipilih.isi" :key="kode" v-text="kode"></span>
+              </div>
+              <div style="margin-top:8px; font-size:.82rem; color:var(--primary)">
+                Total: <strong v-text="formatHarga(detailPaketDipilih.harga)"></strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Total Harga (otomatis dari paket) -->
+          <div class="form-group span2">
+            <label>Total Harga</label>
+            <input
+              :value="formatHarga(totalHargaDO)"
+              disabled
+              style="background:var(--gray-100);font-weight:700;color:var(--primary)"
+            />
+            <span class="hint">Diambil otomatis dari harga paket yang dipilih.</span>
+          </div>
+
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" @click="tutupModalTambah">Batal</button>
+        <button class="btn btn-primary" @click="simpanDO">🚚 Buat Delivery Order</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- SCRIPTS -->
+<script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+<script src="js/dataBahanAjar.js"></script>
+<script src="js/tracking-app.js"></script>
+
+<style>
+.fade-enter-active,.fade-leave-active{transition:opacity .3s}
+.fade-enter,.fade-leave-to{opacity:0}
+</style>
+</body>
+</html>

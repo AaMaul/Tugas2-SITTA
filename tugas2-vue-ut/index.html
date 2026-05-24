@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SITTA UT — Sistem Informasi Tiras & Transaksi Bahan Ajar</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+
+  <!-- TOPBAR -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <a href="index.html" class="brand">
+      <div class="brand-icon">📚</div>
+      <div>
+        <span class="brand-name">SITTA UT</span>
+        <span class="brand-sub">Universitas Terbuka Bandung</span>
+      </div>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html"    class="nav-link active"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="stok.html"     class="nav-link"><span class="nav-icon">📦</span> Informasi Bahan Ajar</a>
+      <a href="tracking.html" class="nav-link"><span class="nav-icon">🚚</span> Tracking Pengiriman</a>
+    </nav>
+  </div>
+</header>
+
+  <!-- HERO -->
+  <main>
+    <div class="hero">
+      <div style="font-size:3.5rem; margin-bottom:16px;">📚</div>
+      <h1>SITTA UT</h1>
+      <p class="sub">
+        Sistem Informasi Tiras &amp; Transaksi Bahan Ajar<br/>
+        <span style="font-size:.85rem;">Universitas Terbuka — Tugas Praktik 2 STSI4209</span>
+      </p>
+
+      <div class="hero-cards">
+        <a href="stok.html" class="hero-card">
+          <div class="icon">📦</div>
+          <h2>Stok Bahan Ajar</h2>
+          <p>Kelola dan pantau stok bahan ajar seluruh UT-Daerah. Fitur filter, sort, tambah, dan edit data.</p>
+          <div class="mt-12">
+            <span class="btn btn-primary btn-sm">Buka Halaman →</span>
+          </div>
+        </a>
+
+        <a href="tracking.html" class="hero-card">
+          <div class="icon">🚚</div>
+          <h2>Tracking Delivery Order</h2>
+          <p>Lacak status pengiriman bahan ajar dan buat Delivery Order baru untuk mahasiswa.</p>
+          <div class="mt-12">
+            <span class="btn btn-primary btn-sm">Buka Halaman →</span>
+          </div>
+        </a>
+      </div>
+
+      <p class="text-muted text-sm mt-20" style="margin-top:40px;">
+        Dikembangkan menggunakan <strong>Vue.js</strong> sebagai framework JavaScript &middot;
+        Data bersumber dari file <code style="background:var(--gray-100);padding:2px 6px;border-radius:4px;font-size:.8rem;">dataBahanAjar.js</code>
+      </p>
+    </div>
+  </main>
+
+</body>
+</html>
